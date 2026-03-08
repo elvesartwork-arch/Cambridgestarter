@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cambridge Starters Spelling Master</title>
+    <style>
+        :root { 
+            --primary: #FF6B6B; 
+            --secondary: #4ECDC4; 
+            --accent: #FFE66D; 
+            --bg: #F7FFF7; 
+            --error: #ff4757;
+            --success: #2ed573;
+        }
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body { 
+            font-family: 'Comic Sans MS', 'Marker Felt', 'Arial Rounded MT Bold', 'PingFang SC', 'Hiragino Sans GB', cursive, sans-serif; 
+            background: var(--bg); 
+            margin: 0; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            overflow-x: hidden; 
+            min-height: 100vh;
+            padding: 10px 0;
+        }
+        
+        /* 選單介面 */
+        #menu { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 15px; 
+            padding: 20px; 
+            width: 90%; 
+            max-width: 500px; 
+        }
+        .category-btn { 
+            padding: 20px 10px; 
+            border: none; 
+            border-radius: 20px; 
+            background: white; 
+            font-size: 18px; 
+            font-weight: bold; 
+            box-shadow: 0 6px rgba(0,0,0,0.1); 
+            cursor: pointer; 
+            transition: 0.2s; 
+            color: var(--primary);
+            touch-action: manipulation;
+        }
+        .category-btn:active { 
+            transform: translateY(4px); 
+            box-shadow: none; 
+        }
+        h1 { 
+            color: var(--primary); 
+            margin-top: 30px; 
+            text-align: center; 
+            font-size: 32px;
+        }
+
+        /* 遊戲介面 */
+        #game-view { 
+            display: none; 
+            width: 90%; 
+            max-width: 500px; 
+            text-align: center; 
+            background: white; 
+            border-radius: 30px; 
+            padding: 20px; 
+            margin-top: 20px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+        }
+        .emoji { 
+            font-size: 100px; 
+            margin: 20px 0; 
+            cursor: pointer; 
+            transition: 0.2s;
+            touch-action: manipulation;
+        }
+        .emoji:active {
+            transform: scale(0.95);
+        }
+        .hint-text {
+            color: #888;
+            font-size: 14px;
+            margin: -10px 0 20px 0;
+        }
+        .slots { 
+            display: flex; 
+            justify-content: center; 
+            gap: 8px; 
+            margin-bottom: 30px; 
+            flex-wrap: wrap; 
+        }
+        .slot { 
+            flex: 1 0 35px;
+            max-width: 40px;
+            height: 50px; 
+            border-bottom: 4px solid #ddd; 
+            font-size: 32px; 
+            font-weight: bold; 
+            color: var(--primary); 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+        }
+        .pool { 
+            display: flex; 
+            flex-wrap: wrap; 
+            justify-content: center; 
+            gap: 10px; 
+        }
+        .letter { 
+            flex: 1 0 45px;
+            max-width: 55px;
+            height: 55px; 
+            background: var(--secondary); 
+            color: white; 
+            border: none; 
+            border-radius: 12px; 
+            font-size: 26px; 
+            font-weight: bold; 
+            box-shadow: 0 4px #3da8a0; 
+            cursor: pointer;
+            transition: 0.1s;
+            touch-action: manipulation;
+        }
+        .letter:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+        .letter.used { 
+            visibility: hidden; 
+            pointer-events: none;
+        }
+        .letter.error {
+            background: var(--error);
+            box-shadow: 0 4px #cc2e38;
+        }
+        .back-btn { 
+            margin-top: 20px; 
+            background: none; 
+            border: none; 
+            color: #888; 
+            text-decoration: underline; 
+            font-size: 16px; 
+            cursor: pointer; 
+            touch-action: manipulation;
+        }
+        #win-msg { 
+            display: none; 
+            color: var(--success); 
+            font-size: 24px; 
+            font-weight: bold;
+            margin: 15px 0;
+            animation: pop 0.5s ease;
+        }
+        #progress {
+            color: #888;
+            font-size: 14px;
+            margin: 5px 0;
+        }
+        @keyframes pop {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<h1 id="title">Cambridge Starters</h1>
+
+<!-- 主選單 -->
+<div id="menu"></div>
+
+<!-- 遊戲區域 -->
+<div id="game-view">
+    <button class="back-btn" onclick="showMenu()">⬅ Back to Menu</button>
+    <div id="current-cat-name" style="color:#888; font-size:14px; margin-top:10px;"></div>
+    <div id="progress"></div>
+    <div class="emoji" id="pic" onclick="speak()"></div>
+    <div class="hint-text">Click the emoji to hear the word again!</div>
+    <div class="slots" id="slots"></div>
+    <div id="win-msg">Great Job! 🎉</div>
+    <div class="pool" id="pool"></div>
+</div>
+
+<script>
+    // ✅ 完整 Cambridge Starters 8 大分類詞彙
+    const database = {
+        "Animals 🐶": [
+            {w:'CAT',e:'🐱'},{w:'DOG',e:'🐶'},{w:'FISH',e:'🐟'},{w:'BIRD',e:'🐦'},{w:'FROG',e:'🐸'},
+            {w:'DUCK',e:'🦆'},{w:'HIPPO',e:'🦛'},{w:'SNAKE',e:'🐍'},{w:'TIGER',e:'🐯'},{w:'SHEEP',e:'🐑'},
+            {w:'LION',e:'🦁'},{w:'MONKEY',e:'🐵'},{w:'MOUSE',e:'🐭'},{w:'RABBIT',e:'🐰'},{w:'HORSE',e:'🐴'},
+            {w:'COW',e:'🐮'},{w:'PIG',e:'🐷'},{w:'CHICKEN',e:'🐔'},{w:'ELEPHANT',e:'🐘'},{w:'GIRAFFE',e:'🦒'}
+        ],
+        "Food 🍎": [
+            {w:'APPLE',e:'🍎'},{w:'BANANA',e:'🍌'},{w:'CAKE',e:'🍰'},{w:'EGG',e:'🥚'},{w:'MILK',e:'🥛'},
+            {w:'BREAD',e:'🍞'},{w:'BEAN',e:'🫘'},{w:'PEAR',e:'🍐'},{w:'RICE',e:'🍚'},{w:'WATER',e:'💧'},
+            {w:'ORANGE',e:'🍊'},{w:'LEMON',e:'🍋'},{w:'TOMATO',e:'🍅'},{w:'POTATO',e:'🥔'},{w:'CHEESE',e:'🧀'},
+            {w:'YOGURT',e:'🥛'},{w:'BISCUIT',e:'🍪'},{w:'CHICKEN',e:'🍗'},{w:'FISH',e:'🍣'},{w:'HAMBURGER',e:'🍔'}
+        ],
+        "My Body 👃": [
+            {w:'ARM',e:'💪'},{w:'EAR',e:'👂'},{w:'EYE',e:'👁️'},{w:'FACE',e:'👤'},{w:'FOOT',e:'🦶'},
+            {w:'HAND',e:'✋'},{w:'HEAD',e:'👶'},{w:'LEG',e:'🦵'},{w:'MOUTH',e:'👄'},{w:'NOSE',e:'👃'},
+            {w:'TOOTH',e:'🦷'},{w:'HAIR',e:'💇'},{w:'FINGER',e:'🖐️'},{w:'TOE',e:'🦶'},{w:'NECK',e:'🧍'},
+            {w:'BACK',e:'🧍'}
+        ],
+        "Home 🏠": [
+            {w:'BED',e:'🛏️'},{w:'CLOCK',e:'⏰'},{w:'DOOR',e:'🚪'},{w:'LAMP',e:'💡'},{w:'MAT',e:'🧺'},
+            {w:'PHONE',e:'📱'},{w:'RADIO',e:'📻'},{w:'SOFA',e:'🛋️'},{w:'TABLE',e:'🪑'},{w:'WINDOW',e:'🪟'},
+            {w:'CHAIR',e:'🪑'},{w:'DRAWER',e:'🗄️'},{w:'FRIDGE',e:'🧊'},{w:'MIRROR',e:'🪞'},{w:'PICTURE',e:'🖼️'},
+            {w:'TOWEL',e:'🧺'},{w:'TV',e:'📺'},{w:'WALL',e:'🧱'}
+        ],
+        "School ✏️": [
+            {w:'BOOK',e:'📖'},{w:'DESK',e:'🖥️'},{w:'ERASER',e:'🧽'},{w:'PAPER',e:'📄'},{w:'PEN',e:'🖊️'},
+            {w:'PENCIL',e:'✏️'},{w:'RULER',e:'📏'},{w:'SCHOOL',e:'🏫'},{w:'BAG',e:'🎒'},{w:'BOARD',e:'📋'},
+            {w:'CHALK',e:'✏️'},{w:'CLASSROOM',e:'🏫'},{w:'COMPUTER',e:'💻'},{w:'MAP',e:'🗺️'},{w:'NOTEBOOK',e:'📓'},
+            {w:'PAINT',e:'🎨'}
+        ],
+        "Clothes 👕": [
+            {w:'BOOTS',e:'🥾'},{w:'DRESS',e:'👗'},{w:'HAT',e:'👒'},{w:'JACKET',e:'🧥'},{w:'SHIRT',e:'👕'},
+            {w:'SHOE',e:'👟'},{w:'SHORTS',e:'🩳'},{w:'SKIRT',e:'👘'},{w:'SOCK',e:'🧦'},{w:'COAT',e:'🧥'},
+            {w:'JEANS',e:'👖'},{w:'PULLOVER',e:'🧶'},{w:'TROUSERS',e:'👖'},{w:'TSHIRT',e:'👕'}
+        ],
+        "Colors 🎨": [
+            {w:'BLACK',e:'⬛'},{w:'BLUE',e:'🟦'},{w:'BROWN',e:'🟫'},{w:'GREEN',e:'🟩'},{w:'GREY',e:'🩶'},
+            {w:'ORANGE',e:'🟧'},{w:'PINK',e:'🌸'},{w:'RED',e:'🟥'},{w:'WHITE',e:'⬜'},{w:'YELLOW',e:'🟨'},
+            {w:'PURPLE',e:'🟪'}
+        ],
+        "Numbers 1️⃣": [
+            {w:'ONE',e:'1️⃣'},{w:'TWO',e:'2️⃣'},{w:'THREE',e:'3️⃣'},{w:'FOUR',e:'4️⃣'},{w:'FIVE',e:'5️⃣'},
+            {w:'SIX',e:'6️⃣'},{w:'SEVEN',e:'7️⃣'},{w:'EIGHT',e:'8️⃣'},{w:'NINE',e:'9️⃣'},{w:'TEN',e:'🔟'},
+            {w:'ELEVEN',e:'11'},{w:'TWELVE',e:'12'},{w:'THIRTEEN',e:'13'},{w:'FOURTEEN',e:'14'},{w:'FIFTEEN',e:'15'},
+            {w:'SIXTEEN',e:'16'},{w:'SEVENTEEN',e:'17'},{w:'EIGHTEEN',e:'18'},{w:'NINETEEN',e:'19'},{w:'TWENTY',e:'20'}
+        ]
+    };
+
+    let currentCat = [];
+    let currentIdx = 0;
+    let inputStr = "";
+
+    // 初始化選單
+    const menu = document.getElementById('menu');
+    Object.keys(database).forEach(catName => {
+        const btn = document.createElement('button');
+        btn.className = 'category-btn';
+        btn.innerText = catName;
+        btn.onclick = () => startCategory(catName);
+        menu.appendChild(btn);
+    });
+
+    function startCategory(name) {
+        currentCat = database[name];
+        currentIdx = 0;
+        document.getElementById('menu').style.display = 'none';
+        document.getElementById('title').style.display = 'none';
+        document.getElementById('game-view').style.display = 'block';
+        document.getElementById('current-cat-name').innerText = "Category: " + name;
+        loadWord();
+    }
+
+    function loadWord() {
+        const item = currentCat[currentIdx];
+        inputStr = "";
+        document.getElementById('win-msg').style.display = 'none';
+        document.getElementById('pic').innerText = item.e;
+        document.getElementById('progress').innerText = `Word ${currentIdx + 1} of ${currentCat.length}`;
+        
+        // 空格生成
+        const slots = document.getElementById('slots');
+        slots.innerHTML = "";
+        for(let i=0; i<item.w.length; i++) {
+            slots.innerHTML += `<div class="slot"></div>`;
+        }
+
+        // 字母池生成
+        const pool = document.getElementById('pool');
+        pool.innerHTML = "";
+        const chars = item.w.split('').sort(() => Math.random() - 0.5);
+        chars.forEach((c) => {
+            const btn = document.createElement('button');
+            btn.className = 'letter';
+            btn.innerText = c;
+            btn.onclick = () => {
+                const targetChar = item.w[inputStr.length];
+                if(c === targetChar) {
+                    // 正確邏輯
+                    document.getElementsByClassName('slot')[inputStr.length].innerText = c;
+                    inputStr += c;
+                    btn.classList.add('used');
+                    if(inputStr === item.w) win();
+                } else {
+                    // 錯誤反饋
+                    btn.classList.add('error');
+                    setTimeout(() => {
+                        btn.classList.remove('error');
+                    }, 300);
+                    if(navigator.vibrate) navigator.vibrate(100);
+                }
+            };
+            pool.appendChild(btn);
+        });
+        speak();
+    }
+
+    function win() {
+        document.getElementById('win-msg').style.display = 'block';
+        speak();
+        setTimeout(() => {
+            currentIdx = (currentIdx + 1) % currentCat.length;
+            loadWord();
+        }, 1500);
+    }
+
+    function speak() {
+        window.speechSynthesis.cancel();
+        const msg = new SpeechSynthesisUtterance(currentCat[currentIdx].w);
+        msg.lang = 'en-US';
+        msg.rate = 0.8;
+        msg.volume = 1;
+        window.speechSynthesis.speak(msg);
+    }
+
+    function showMenu() {
+        window.speechSynthesis.cancel();
+        document.getElementById('menu').style.display = 'grid';
+        document.getElementById('title').style.display = 'block';
+        document.getElementById('game-view').style.display = 'none';
+    }
+</script>
+</body>
+</html>
